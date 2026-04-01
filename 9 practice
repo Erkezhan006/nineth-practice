@@ -1,0 +1,160 @@
+import java.util.*;
+
+// -------------------- FACADE PART --------------------
+
+// Подсистемы
+class RoomBookingSystem {
+    void bookRoom(String name) {
+        System.out.println("Номер забронирован для: " + name);
+    }
+    void cancelBooking(String name) {
+        System.out.println("Бронь отменена для: " + name);
+    }
+}
+
+class RestaurantSystem {
+    void orderFood(String name) {
+        System.out.println("Еда заказана для: " + name);
+    }
+    void bookTable(String name) {
+        System.out.println("Стол забронирован для: " + name);
+    }
+}
+
+class EventManagementSystem {
+    void organizeEvent(String event) {
+        System.out.println("Мероприятие организовано: " + event);
+    }
+}
+
+class CleaningService {
+    void scheduleCleaning(String room) {
+        System.out.println("Уборка запланирована для комнаты: " + room);
+    }
+}
+
+// Фасад
+class HotelFacade {
+    private RoomBookingSystem room = new RoomBookingSystem();
+    private RestaurantSystem restaurant = new RestaurantSystem();
+    private EventManagementSystem event = new EventManagementSystem();
+    private CleaningService cleaning = new CleaningService();
+
+    void bookFullService(String name) {
+        room.bookRoom(name);
+        restaurant.orderFood(name);
+        cleaning.scheduleCleaning("Room of " + name);
+    }
+
+    void organizeEventWithRooms(String eventName, String guest) {
+        event.organizeEvent(eventName);
+        room.bookRoom(guest);
+    }
+
+    void bookRestaurantWithTaxi(String name) {
+        restaurant.bookTable(name);
+        System.out.println("Такси вызвано для: " + name);
+    }
+
+    void cancelAll(String name) {
+        room.cancelBooking(name);
+        System.out.println("Все услуги отменены для: " + name);
+    }
+}
+
+
+// -------------------- COMPOSITE PART --------------------
+
+abstract class OrganizationComponent {
+    String name;
+    abstract double getSalary();
+    abstract int getEmployeeCount();
+    void add(OrganizationComponent c) {}
+    void show(String indent) {}
+}
+
+// Сотрудник
+class Employee extends OrganizationComponent {
+    double salary;
+
+    Employee(String name, double salary) {
+        this.name = name;
+        this.salary = salary;
+    }
+
+    double getSalary() {
+        return salary;
+    }
+
+    int getEmployeeCount() {
+        return 1;
+    }
+
+    void show(String indent) {
+        System.out.println(indent + "Employee: " + name + " | Salary: " + salary);
+    }
+}
+
+// Отдел
+class Department extends OrganizationComponent {
+    List<OrganizationComponent> list = new ArrayList<>();
+
+    Department(String name) {
+        this.name = name;
+    }
+
+    void add(OrganizationComponent c) {
+        list.add(c);
+    }
+
+    double getSalary() {
+        double sum = 0;
+        for (OrganizationComponent c : list)
+            sum += c.getSalary();
+        return sum;
+    }
+
+    int getEmployeeCount() {
+        int count = 0;
+        for (OrganizationComponent c : list)
+            count += c.getEmployeeCount();
+        return count;
+    }
+
+    void show(String indent) {
+        System.out.println(indent + "Department: " + name);
+        for (OrganizationComponent c : list)
+            c.show(indent + "  ");
+    }
+}
+
+
+// -------------------- CLIENT --------------------
+
+public class Main {
+    public static void main(String[] args) {
+
+        // -------- FACADE --------
+        HotelFacade hotel = new HotelFacade();
+
+        hotel.bookFullService("Nana");
+        hotel.organizeEventWithRooms("Conference", "Guest1");
+        hotel.bookRestaurantWithTaxi("Nana");
+
+        // -------- COMPOSITE --------
+        Employee e1 = new Employee("Ali", 1000);
+        Employee e2 = new Employee("Aruzhan", 1200);
+
+        Department dev = new Department("Developers");
+        dev.add(e1);
+        dev.add(e2);
+
+        Department company = new Department("Company");
+        company.add(dev);
+
+        company.show("");
+
+        System.out.println("Total salary: " + company.getSalary());
+        System.out.println("Total employees: " + company.getEmployeeCount());
+    }
+}
